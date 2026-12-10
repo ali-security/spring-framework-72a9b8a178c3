@@ -17,6 +17,7 @@
 package org.springframework.scheduling.support;
 
 import java.util.Date;
+import java.util.Locale;
 
 import org.junit.Test;
 
@@ -89,6 +90,22 @@ public class CronSequenceGeneratorTests {
 	@Test
 	public void nullExpression() {
 		assertFalse(CronSequenceGenerator.isValidExpression(null));
+	}
+
+	@Test  // CVE-2024-38820
+	public void testWeekdayNamesAreNotSensitiveToDefaultLocale() {
+		Locale original = Locale.getDefault();
+		try {
+			Locale.setDefault(new Locale("tr", "TR"));
+			Date start = new Date(2012, 6, 1, 9, 0);
+			Date expected = new CronSequenceGenerator("0 0 0 * * 5").next(start);
+			assertEquals(expected, new CronSequenceGenerator("0 0 0 * * FRI").next(start));
+			assertEquals(expected, new CronSequenceGenerator("0 0 0 * * fri").next(start));
+			assertEquals(expected, new CronSequenceGenerator("0 0 0 * * Fri").next(start));
+		}
+		finally {
+			Locale.setDefault(original);
+		}
 	}
 
 }
